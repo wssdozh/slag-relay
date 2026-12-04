@@ -99,14 +99,14 @@ untrusted hop for `auth/challenge`, `pair/create`, `telemetry` and failed `pair/
 requests from peers outside the list ignore `X-Forwarded-For` completely, so a direct client cannot
 rotate its own bucket.
 
-## session lifetime — 2026-11-10
+## session lifetime
 
-`SESSION_TTL_SECONDS` is 3 days, and `RelayDatabase.authenticate_hash` slides `expires_at` a full
-term forward whenever less than half of it is left. A device that keeps talking to the relay never
-has to log in again; an idle one dies after 3 days. The previous uncommitted `last_seen_at` write
-stays as it was; the renewal commits itself so it survives a restart.
+New sessions last 14 days. The relay renews the expiry on an authenticated request, at most once
+per day per session, so an idle device usually stays signed in for 13–14 days after its last
+request. Existing unexpired sessions get the new window on their next authenticated request if the
+old expiry is nearer. Expired sessions still require sign-in.
 
-deployed `/opt/slag-relay/server.py` (previous copy: `/opt/slag-relay/backups/server-20261110T1150.py`),
+Historical deployment of the original 3-day policy (2026-11-10): deployed `/opt/slag-relay/server.py` (previous copy: `/opt/slag-relay/backups/server-20261110T1150.py`),
 `systemctl restart slag-relay`, health 200, `NRestarts=0`. production smoke on a disposable account:
 fresh session `expiresAt` = +72 h; a session forced down to 60 s slid back to +72 h on one
 authenticated call and the value was visible from another sqlite connection; an expired session

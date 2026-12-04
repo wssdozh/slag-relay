@@ -571,11 +571,14 @@ class TestAccountRelay(RelayTestCase):
                 self.server.db.conn.execute("UPDATE auth_sessions SET expires_at = ? WHERE token_hash = ?",
                                             (when, token_hash))
 
-        # soon to die -> one authenticated call pushes it a full term forward
-        set_expiry(time.time() + 60)
+        full_term = 14 * 24 * 3600
+        self.assertEqual(SESSION_TTL_SECONDS, full_term)
+        self.assertGreater(expires_at(), time.time() + full_term - 60)
+        # Two days into the term, the next request tops the idle window back up.
+        set_expiry(time.time() + full_term - 2 * 24 * 3600)
         self.assertEqual((await self.http("GET", "/api/account", token=token))[0], 200)
         slid = expires_at()
-        self.assertGreater(slid, time.time() + SESSION_TTL_SECONDS - 60)
+        self.assertGreater(slid, time.time() + full_term - 60)
         # fresh enough -> no row write on every request
         self.assertEqual((await self.http("GET", "/api/account", token=token))[0], 200)
         self.assertEqual(expires_at(), slid)

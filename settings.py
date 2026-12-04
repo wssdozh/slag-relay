@@ -18,7 +18,8 @@ BUNDLE_FRAME_VERSION = 0x01
 PAIRING_TTL_SECONDS = 300
 CHALLENGE_TTL_SECONDS = 300
 DEVICE_REQUEST_TTL_SECONDS = 600
-SESSION_TTL_SECONDS = 3 * 24 * 3600
+SESSION_TTL_SECONDS = 14 * 24 * 3600
+SESSION_RENEW_INTERVAL_SECONDS = 24 * 3600
 # Telegram delivery. The invite code is what a human types into the bot, so it lives
 # minutes, not days: it is the only place where a vault meets a chat id.
 NOTIFY_INVITE_TTL_SECONDS = 600

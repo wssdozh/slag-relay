@@ -152,12 +152,11 @@ class AccountsMixin:
             WHERE s.token_hash = ? AND s.expires_at > ? AND d.status = 'active' AND COALESCE(a.status, 'active') = 'active'
         """, (token_hash, now)).fetchone()
         if row:
-            # A used session slides forward, so an open app never gets logged out. Only once the
-            # half of the term is gone: the websocket authenticates every message and a row write
-            # per ping is waste.
+            # Refresh roughly daily, not on every websocket ping. Using half the TTL
+            # would leave only a week after the last request in the worst case.
             renewed = self.conn.execute(
                 "UPDATE auth_sessions SET expires_at = ? WHERE token_hash = ? AND expires_at < ?",
-                (now + SESSION_TTL_SECONDS, token_hash, now + SESSION_TTL_SECONDS / 2))
+                (now + SESSION_TTL_SECONDS, token_hash, now + SESSION_TTL_SECONDS - SESSION_RENEW_INTERVAL_SECONDS))
             self.conn.execute("UPDATE devices SET last_seen_at = ? WHERE id = ?", (now, row["device_id"]))
             if renewed.rowcount:
                 self.conn.commit()
